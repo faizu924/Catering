@@ -170,7 +170,6 @@ export const ReportsPage = () => {
             <ul className="space-y-2 text-xs text-slate-600">
               <li>• ICU achieved 100% on-time meal delivery across all 3 shifts.</li>
               <li>• Special therapeutic diets increased by 6.1% compared to last month.</li>
-              <li>• Pediatrics evening snack pending rate reduced by 12%.</li>
             </ul>
           </div>
         </div>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, CalendarDays, Truck, Package, BarChart3, Bell, LogOut, CheckCheck } from 'lucide-react';
+import { LayoutDashboard, Users, CalendarDays, Truck, Package, BarChart3, Bell, LogOut, CheckCheck, Menu, X } from 'lucide-react';
 import { useCateringStore } from '../../store/useCateringStore';
 import { ToastContainer } from '../ui/ToastContainer';
 
@@ -19,6 +19,7 @@ export const AppLayout = ({ children }) => {
   const { notifications, markNotificationRead, markAllNotificationsRead, currentRole, setRole, addToast } =
     useCateringStore();
   const [notifOpen, setNotifOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showDownHeader, setShowDownHeader] = useState(false);
   const lastScrollY = useRef(0);
   const location = useLocation();
@@ -75,9 +76,92 @@ export const AppLayout = ({ children }) => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F9FB]">
-      {/* Top Bar (shown when at top or scrolling up) */}
+      {/* Mobile-only 3-line Header (hidden on tablet/desktop) */}
+      <div className="no-print md:hidden sticky top-0 z-40 bg-[#F8F9FB]/95 backdrop-blur-md border-b border-[#EEF0F4]">
+        <div className="px-4 h-14 flex items-center justify-between">
+          <NavLink to="/dashboard" className="flex flex-col items-center shrink-0">
+            <div className="h-7 overflow-hidden">
+              <img
+                src="/bloomlife-logo.png"
+                alt="BloomLife Hospital"
+                className="h-9 w-auto object-cover object-top"
+              />
+            </div>
+            <span className="text-[8px] font-semibold tracking-[0.24em] text-[#3B4E6B] uppercase -mt-0.5">
+              CATERING PORTAL
+            </span>
+          </NavLink>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+            className="p-2 rounded-lg bg-white border border-[#EEF0F4] text-slate-700 hover:bg-slate-50 active:scale-95 transition"
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+
+        {mobileMenuOpen && (
+          <div className="border-t border-[#EEF0F4] bg-white px-4 py-3 space-y-3 shadow-lg">
+            <nav aria-label="Mobile Navigation" className="flex flex-col gap-1">
+              {NAV_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const active = isTabActive(tab.path);
+                return (
+                  <NavLink
+                    key={tab.path}
+                    to={tab.path}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                      active
+                        ? 'bg-[#EBF3FE] text-[#0B63F6] font-semibold'
+                        : 'text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{tab.label}</span>
+                  </NavLink>
+                );
+              })}
+            </nav>
+
+            <div className="pt-2 border-t border-[#EEF0F4] flex items-center justify-between gap-2">
+              <select
+                aria-label="Select Role"
+                value={currentRole}
+                onChange={(e) => {
+                  setRole(e.target.value);
+                  addToast('info', `Switched role to ${e.target.value}`);
+                }}
+                className="flex-1 text-xs font-medium bg-slate-50 border border-[#EEF0F4] rounded-lg px-3 py-2 text-slate-700"
+              >
+                {ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  addToast('info', 'Logged out of BloomLife Catering (Demo)');
+                }}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#EEF0F4] text-xs font-medium text-[#D92D20] hover:bg-rose-50"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Logout</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Top Bar (Tablet & Desktop - hidden on mobile) */}
       <header
-        className={`no-print sticky top-0 z-40 bg-[#F8F9FB]/90 backdrop-blur-md border-b border-[#EEF0F4] transition-transform duration-300 ${
+        className={`no-print hidden md:block sticky top-0 z-40 bg-[#F8F9FB]/90 backdrop-blur-md border-b border-[#EEF0F4] transition-transform duration-300 ${
           showDownHeader ? '-translate-y-full pointer-events-none' : 'translate-y-0'
         }`}
       >
@@ -186,7 +270,7 @@ export const AppLayout = ({ children }) => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 pb-24">
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 md:py-6 md:pb-24">
         <Outlet />
         {children}
       </main>
@@ -201,29 +285,6 @@ export const AppLayout = ({ children }) => {
       >
         {renderPillNav()}
       </div>
-
-      {/* Mobile / Tablet Bottom Tab Bar */}
-      <nav
-        aria-label="Mobile Navigation"
-        className="no-print lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#EEF0F4] px-2 py-1.5 flex items-center justify-around"
-      >
-        {NAV_TABS.map((tab) => {
-          const Icon = tab.icon;
-          const active = isTabActive(tab.path);
-          return (
-            <NavLink
-              key={tab.path}
-              to={tab.path}
-              className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-medium ${
-                active ? 'text-[#0B63F6] bg-[#EBF3FE]' : 'text-slate-500'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span className="truncate max-w-[64px]">{tab.label.split(' ')[0]}</span>
-            </NavLink>
-          );
-        })}
-      </nav>
 
       <ToastContainer />
     </div>
